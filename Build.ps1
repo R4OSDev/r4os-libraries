@@ -18,6 +18,7 @@ $sdk = Resolve-Setting $repositories 'SDK_ROOT'
 $contract = Resolve-Setting $repositories 'CONTRACT_ROOT'
 $zig = Join-Path $zigRoot $(if ($IsWindows) { 'zig.exe' } else { 'zig' })
 . (Join-Path $sdk 'Tools/BuildContext.ps1')
+. (Join-Path $sdk 'Tools/LocalProject.ps1')
 $context=Get-R4SdkBuildContext $sdk $contract $PSScriptRoot $devkit $zigRoot
 $zig=$context.zig
 Assert-R4SdkBuildArguments $context @($args)
@@ -31,7 +32,9 @@ foreach ($unit in $units) {
     Push-Location (Join-Path $PSScriptRoot $unit)
     try {
         Write-Host "Building $unit in $PWD"
-        & $zig build "--fork=$sdk" "--fork=$($context.contract_root)" "--fork=$($context.libraries_root)" @forward
+        $owner=(Get-Location).Path
+        $buildFile=Get-R4SdkOwnerBuildFile $owner $sdk (Join-Path $devkit '.Cache/ZigOwners')
+        & $zig build --build-file $buildFile ("-Dr4os-owner-root="+$owner) --prefix (Join-Path $owner 'zig-out') "--fork=$($context.contract_root)" "--fork=$($context.libraries_root)" @forward
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } finally { Pop-Location }
 }

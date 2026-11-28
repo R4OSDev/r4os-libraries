@@ -3,9 +3,9 @@ pub fn build(b: *std.Build) void {
     const sdk_build = b.lazyImport(@This(), "r4os_sdk") orelse return;
     const sdk_dependency = b.dependencyFromBuildZig(sdk_build, .{});
     const sdk = sdk_build.sdk(b, sdk_dependency, .{});
-    const nv_package = b.dependency("r4nv", .{});
+    const nv_package = b.dependency("r4nv", .{ .@"exports-only" = true });
     const nv_path = nv_package.namedLazyPath("binding");
-    const amd_package = b.dependency("r4amd", .{});
+    const amd_package = b.dependency("r4amd", .{ .@"exports-only" = true });
     const amd_path = amd_package.namedLazyPath("binding");
     const caller_path = b.path("../Shared/Native/caller.zig");
     const artifact = sdk.addR4MFWithOptions(b.path("module.R4MF"), .{ .zig_module_roots = &.{ nv_path, amd_path, caller_path } });

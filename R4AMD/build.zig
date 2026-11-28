@@ -4,8 +4,6 @@ pub fn build(b: *std.Build) void {
     b.addNamedLazyPath("implementation", b.path("Contract/Generated/implementation_abi.zig"));
     b.addNamedLazyPath("backend", b.path("Source/backend.zig"));
     b.addNamedLazyPath("providers", b.path("Source/providers.zig"));
-    const sdk_build = b.lazyImport(@This(), "r4os_sdk") orelse return;
-    const sdk = sdk_build.sdk(b, b.dependencyFromBuildZig(sdk_build, .{}), .{});
     const native = b.addSystemCommand(&.{ "pwsh", "-NoLogo", "-NoProfile", "-File" });
     native.addFileArg(b.path("Tools/Build.ps1"));
     native.addArg("-OutputRoot");
@@ -13,6 +11,9 @@ pub fn build(b: *std.Build) void {
     native.has_side_effects = true;
     b.addNamedLazyPath("image_host_archive", archives.path(b, "R4AMD-Addr-Host.a"));
     b.addNamedLazyPath("images", b.path("Source/images.zig"));
+    if (b.option(bool, "exports-only", "Expose dependency inputs") orelse false) return;
+    const sdk_build = b.lazyImport(@This(), "r4os_sdk") orelse return;
+    const sdk = sdk_build.sdk(b, b.dependencyFromBuildZig(sdk_build, .{}), .{});
     const artifact = sdk.addR4MFWithOptions(b.path("module.R4MF"), .{ .native_archives = &.{ archives.path(b, "R4AMD-Addr.a") } });
     const host = sdk.createR4osModule(b.graph.host, .ReleaseSafe);
     const implementation = b.createModule(.{ .root_source_file = b.path("Contract/Generated/implementation_abi.zig"), .target = b.graph.host });

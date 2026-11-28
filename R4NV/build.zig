@@ -6,6 +6,7 @@ pub fn build(b: *std.Build) void {
     b.addNamedLazyPath("video", b.path("Source/video.zig"));
     b.addNamedLazyPath("encode", b.path("Source/encode.zig"));
     b.addNamedLazyPath("implementation", b.path("Contract/Generated/implementation_abi.zig"));
+    if (b.option(bool, "exports-only", "Expose dependency inputs") orelse false) return;
     const sdk_build = b.lazyImport(@This(), "r4os_sdk") orelse return;
     const sdk = sdk_build.sdk(b, b.dependencyFromBuildZig(sdk_build, .{}), .{});
     const artifact = sdk.addR4MF(b.path("module.R4MF"));
