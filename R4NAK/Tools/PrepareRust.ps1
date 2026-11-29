@@ -46,6 +46,7 @@ $before = @'
         panic::catch_unwind(compile).unwrap_or(std::ptr::null_mut())
     }
 '@
+$before = $before.Replace("`r`n", "`n")
 if (!$s.Contains($before)) { throw 'Pinned NAK panic boundary changed.' }
 $s = $s.Replace($before, @'
     // R4OS: a failed job terminates its disposable worker without unwinding
