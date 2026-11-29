@@ -10,14 +10,18 @@ if(!(Test-Path -LiteralPath $zig)){throw 'DevKitDirectory must contain Toolchain
 $version=[string](& $zig version)
 if($LASTEXITCODE -or $version.Trim() -ne '0.16.0'){throw 'The source profile requires Zig0.16.0.'}
 $libraries=[IO.Path]::GetFullPath('../..',$PSScriptRoot)
-$settings=Join-Path $libraries 'Settings.R4S'
-$previous=[IO.File]::ReadAllBytes($settings)
+# The published Libraries settings are part of the SDK source identity.
+# Expose the selected installation at the location used by those settings.
+$slot=Join-Path $workspace 'DevKit'
+$created=$false
 try {
-    $relative=[IO.Path]::GetRelativePath($workspace,$devkit).Replace('\','/')
-    $text=[IO.File]::ReadAllText($settings)
-    $text=[regex]::Replace($text,'(?m)^DEVKIT_ROOT=.*$',('DEVKIT_ROOT='+$relative))
-    [IO.File]::WriteAllText($settings,$text,[Text.UTF8Encoding]::new($true))
+    if([IO.Path]::TrimEndingDirectorySeparator($devkit) -cne [IO.Path]::TrimEndingDirectorySeparator($slot)){
+        if(Test-Path -LiteralPath $slot){throw "The extracted workspace already contains a DevKit. Pass its directory or use a fresh extraction."}
+        $type=if($IsWindows){'Junction'}else{'SymbolicLink'}
+        $null=New-Item -ItemType $type -Path $slot -Target $devkit
+        $created=$true
+    }
     & pwsh -NoProfile -File (Join-Path $libraries 'Build.ps1') R4VIDEO -Doffline=true
     if($LASTEXITCODE){throw 'Source rebuild failed.'}
-} finally { [IO.File]::WriteAllBytes($settings,$previous) }
+} finally {if($created){[IO.Directory]::Delete($slot)}}
 Write-Host 'Rebuilt replaceable module: Repositories/Libraries/R4VIDEO/zig-out/R4VIDEO.R4L'
